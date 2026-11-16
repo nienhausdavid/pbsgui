@@ -1039,6 +1039,9 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
+    for stream in (sys.stdout, sys.stderr):      # Dateinamen ohne gültiges UTF-8 Byte für Byte ausgeben (wie ls), nicht abstürzen
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="surrogateescape")
     if not argv:  # ohne Argumente: GUI
         try:
             from ..gui.main import main as gui_main

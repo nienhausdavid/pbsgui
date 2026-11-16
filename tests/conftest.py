@@ -78,3 +78,10 @@ def _no_real_system_scope(tmp_path, monkeypatch):
             return cls("system", root / "etc/pbsgui", root / "etc/systemd/system", root / "etc/pbsgui/creds", root / "var/lib/pbsgui")
         return orig(cls, scope)
     monkeypatch.setattr(Paths, "for_scope", classmethod(for_scope))
+
+
+@pytest.fixture(autouse=True)
+def _no_real_cache(tmp_path, monkeypatch):
+    """Der Zwischenspeicher der Dateilisten (~/.cache/pbsgui) liegt in den Tests im Wegwerf-Ordner: sonst landen Listen der
+    Test-Snapshots beim Entwickler, und eine alte Liste gleichen Namens verfälscht den nächsten Lauf."""
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "xdg-cache"))

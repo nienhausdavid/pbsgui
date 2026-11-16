@@ -4,10 +4,17 @@
 
 All notable changes are listed here. Format after [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions after [Semantic Versioning](https://semver.org/): `MAJOR.MINOR.PATCH`
-(MAJOR = incompatible change, MINOR = new feature, PATCH = bug fix).
+(MAJOR = incompatible change, MINOR = new feature, PATCH = bug fix). A fourth number (`0.9.8.1`) is a small follow-up to that release.
 Version 0.x: the interfaces (profile format, commands) may still change.
 
 ## [Unreleased]
+
+### Fixed
+- The file browser (`pbsgui files`, the file dialogs of GUI and TUI, `pbsgui restore --path`) fetched the file list from the server every time. It now uses the same cache as search and comparison.
+- File names that are not valid UTF-8 (old Latin-1 names) were shown wrongly (`cafxE9.txt`) and could not be restored on their own. The command line prints them byte for byte now, and restoring such a file works. GUI and TUI still cannot display the invalid byte itself.
+
+### Changed
+- Tests: a search over snapshots with a million entries must stay below 100 MiB, so a memory problem like the one in 0.9.7 shows up before a release. The tests no longer write file lists into the developer's own cache.
 
 ## [0.9.8.1] - 2026-11-16
 

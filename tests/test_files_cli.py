@@ -91,3 +91,23 @@ def test_unknown_path_is_reported_with_hint(fl, capsys, tmp_path):
 def test_selected_restore_needs_target_or_overwrite(fl, capsys):
     code, _, err = run(capsys, "restore", "Test", "--path", "/Dokumente")
     assert code == 1 and "--target" in err
+
+
+def test_file_name_that_is_not_utf8_is_listed_and_restored(fl, monkeypatch, tmp_path):
+    """Alte Latin-1-Namen: der Client schreibt sie als \\xNN. Anzeigen ohne Absturz, und die Datei lässt sich einzeln holen."""
+    import io
+    import sys
+    from pbsgui.cli.main import main
+    _home, name = fl
+    raw = os.fsencode(tmp_path / "pxar" / name) + b"/caf\xe9.txt"
+    try:
+        Path(os.fsdecode(raw)).write_text("LATIN")
+    except OSError:
+        pytest.skip("Dateisystem lässt nur UTF-8-Namen zu")
+    out = io.BytesIO()
+    monkeypatch.setattr(sys, "stdout", io.TextIOWrapper(out, encoding="utf-8"))       # wie ein Terminal: streng UTF-8
+    assert main(["files", "Test", "--search", "caf"]) == 0
+    sys.stdout.flush()
+    assert b"/caf\xe9.txt" in out.getvalue()
+    assert main(["restore", "Test", "--path", os.fsdecode(b"/caf\xe9.txt"), "--target", str(tmp_path / "raus")]) == 0
+    assert Path(os.fsdecode(os.fsencode(tmp_path / "raus") + b"/caf\xe9.txt")).read_text() == "LATIN"

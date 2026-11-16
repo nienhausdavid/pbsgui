@@ -50,7 +50,10 @@ _ESC = {"\\": "\\", '"': '"', "'": "'", "n": "\n", "t": "\t", "r": "\r", "0": "\
 
 
 def unescape(s: str) -> str:
-    """Rust-Debug-Quoting des Clients: \\\\ \\" \\' \\n \\t \\r \\0 und \\u{…}; Unicode steht unmaskiert da."""
+    """Rust-Debug-Quoting des Clients: \\\\ \\" \\' \\n \\t \\r \\0 und \\u{…}; Unicode steht unmaskiert da.
+
+    Bytes, die kein gültiges UTF-8 sind (alte Latin-1-Namen), schreibt Rust als \\xNN. Sie werden so zurückgegeben, wie Python
+    solche Dateinamen selbst darstellt (surrogateescape): nur dann findet sich die Datei im eingehängten Archiv wieder."""
     if "\\" not in s:                # der Normalfall; die Schleife unten kostet bei einer Million Einträgen viele Sekunden
         return s
     out, i = [], 0
@@ -62,6 +65,11 @@ def unescape(s: str) -> str:
                 end = s.index("}", i)
                 out.append(chr(int(s[i + 3:end], 16)))
                 i = end + 1
+                continue
+            if n == "x" and len(s) >= i + 4 and all(h in "0123456789abcdefABCDEF" for h in s[i + 2:i + 4]):
+                b = int(s[i + 2:i + 4], 16)
+                out.append(chr(b if b < 0x80 else 0xDC00 + b))
+                i += 4
                 continue
             out.append(_ESC.get(n, n))
             i += 2

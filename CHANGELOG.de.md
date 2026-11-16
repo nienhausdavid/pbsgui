@@ -4,10 +4,17 @@
 
 Alle nennenswerten Änderungen stehen hier. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/),
 Versionen nach [Semantic Versioning](https://semver.org/lang/de/): `MAJOR.MINOR.PATCH`
-(MAJOR = inkompatible Änderung, MINOR = neue Funktion, PATCH = Fehlerbehebung).
+(MAJOR = inkompatible Änderung, MINOR = neue Funktion, PATCH = Fehlerbehebung). Eine vierte Zahl (`0.9.8.1`) ist eine kleine Nachlieferung zu diesem Release.
 Version 0.x: die Schnittstellen (Profilformat, Befehle) können sich noch ändern.
 
 ## [Unreleased]
+
+### Behoben
+- Der Dateibrowser (`pbsgui files`, die Dateidialoge von GUI und TUI, `pbsgui restore --path`) holte die Dateiliste jedes Mal neu vom Server. Er nutzt jetzt denselben Zwischenspeicher wie Suche und Vergleich.
+- Dateinamen ohne gültiges UTF-8 (alte Latin-1-Namen) wurden falsch angezeigt (`cafxE9.txt`) und ließen sich nicht einzeln wiederherstellen. Die Kommandozeile gibt sie jetzt Byte für Byte aus, und das Wiederherstellen einer solchen Datei funktioniert. GUI und TUI können das ungültige Byte selbst weiterhin nicht darstellen.
+
+### Geändert
+- Tests: Eine Suche über Snapshots mit einer Million Einträgen muss unter 100 MiB bleiben, damit ein Speicherproblem wie in 0.9.7 vor einem Release auffällt. Die Tests schreiben keine Dateilisten mehr in den eigenen Zwischenspeicher des Entwicklers.
 
 ## [0.9.8.1] - 2026-11-16
 

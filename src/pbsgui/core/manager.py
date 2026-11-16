@@ -22,7 +22,7 @@ from .masterkey import _ram_dir, check_public_pem, create_master_key, pem_finger
 from .dashboard import DatastoreUsage, Overview, build_overview, datastore_usage
 from .history import RunRecord, find_run, list_runs, load_restore_test, save_restore_test
 from .dbdump import Database, check_credentials, create_dump_user, dump_credentials, parse_credentials
-from .files import Catalog, CopyResult, load_catalog, restore_to_folder, restore_to_original
+from .files import Catalog, CopyResult, restore_to_folder, restore_to_original
 from .keys import export_key, generate_key
 from .models import Profile, Snapshot, slugify
 from .modes import FULL
@@ -73,8 +73,9 @@ class ProfileManager:
                          key_content=self.secrets.get(profile.slug, "key") or "")
 
     def catalogs(self, profile: Profile, snapshot: Snapshot) -> dict[str, Catalog]:
-        """Dateibäume aller Datei-Archive des Snapshots (Name ohne .didx)."""
-        return {k: v for k, v in load_catalog(self.client(profile), snapshot).items() if k.endswith(".pxar")}
+        """Dateibäume aller Datei-Archive des Snapshots (Name ohne .didx). Die Dateiliste kommt aus dem Zwischenspeicher:
+        ein Snapshot ändert sich nie, und sie neu zu holen dauert bei einem Server eine halbe Minute."""
+        return self._loader(profile)(snapshot)
 
     # -- Über Snapshots hinweg ------------------------------------------------
     def cache(self) -> CatalogCache:

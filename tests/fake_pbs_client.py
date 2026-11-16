@@ -67,7 +67,9 @@ elif args[:2] == ["catalog", "dump"]:
     tree = tree_for(args[2])
     if tree:  # echten Dateibaum im Format des Clients ausgeben (Rust-Debug-Quoting, oberste Ebene = Archivname.didx)
         def q(p):
-            return '"' + p.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n").replace("\t", "\\t") + '"'
+            p = p.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n").replace("\t", "\\t")
+            # Bytes ohne gültiges UTF-8 schreibt Rust als \xNN
+            return '"' + "".join(f"\\x{ord(c) - 0xDC00:02X}" if 0xDC80 <= ord(c) <= 0xDCFF else c for c in p) + '"'
         for arch in sorted(Path(tree).iterdir()):
             print(f"d {q('./' + (arch.name.replace('.pxar', '.mpxar') if os.environ.get('FAKE_PBS_SPLIT') else arch.name) + '.didx')}", file=sys.stderr)
             for root, dirs, files in os.walk(arch):

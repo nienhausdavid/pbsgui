@@ -35,6 +35,14 @@ def test_unescape():
     assert unescape(r"\u{1f600}") == "😀" and unescape("keine Escapes ö") == "keine Escapes ö" and unescape(r"it\'s") == "it's"
 
 
+def test_unescape_keeps_bytes_that_are_not_utf8():
+    """`caf\\xE9.txt` (Latin-1) muss wieder genau der Dateiname werden, unter dem die Datei im Archiv liegt."""
+    name = unescape(r"caf\xE9.txt")
+    assert os.fsencode(name) == b"caf\xe9.txt" and unescape(r"a\x7fb\xzz") == "a\x7fbxzz"
+    e = parse_catalog('f "./h.pxar.didx/caf\\xe9.txt" 3 2026-10-18T21:18:32Z\n')["h.pxar"][0]
+    assert os.fsencode(e.path) == b"/caf\xe9.txt"
+
+
 def test_parse_real_catalog_format():
     arch = parse_catalog(REAL)
     assert set(arch) == {"odd.pxar", "home-david.pxar"}                  # Archivnamen ohne .didx
