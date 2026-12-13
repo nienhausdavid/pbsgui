@@ -9,6 +9,8 @@ Version 0.x: the interfaces (profile format, commands) may still change.
 
 ## [Unreleased]
 
+## [0.9.8.2] - 2026-12-13
+
 ### Fixed
 - Full system backups asked for the administrator password again and again: for each save of the profile (after creating it often four times or more) and twice for "Back up now". The package now has its own root helper with a polkit rule that keeps the password for a few minutes (`auth_admin_keep`, as `update-alternatives` does), saving an unchanged profile no longer needs root, and a new profile is stored together with its key in one step. Over SSH without a local session polkit still asks every time.
 - The file browser (`pbsgui files`, the file dialogs of GUI and TUI, `pbsgui restore --path`) fetched the file list from the server every time. It now uses the same cache as search and comparison.
@@ -375,7 +377,8 @@ First published version. (The intermediate states 0.1.0 and 0.2.0 were internal 
 - System-scope schedules and root password login with 2FA are only tested to a limited extent in practice.
 - The rescue ISO brings no FUSE; the file browser is not intended there.
 
-[Unreleased]: https://github.com/nienhausdavid/pbsgui/compare/v0.9.8.1...HEAD
+[Unreleased]: https://github.com/nienhausdavid/pbsgui/compare/v0.9.8.2...HEAD
+[0.9.8.2]: https://github.com/nienhausdavid/pbsgui/releases/tag/v0.9.8.2
 [0.9.8.1]: https://github.com/nienhausdavid/pbsgui/releases/tag/v0.9.8.1
 [0.9.8]: https://github.com/nienhausdavid/pbsgui/releases/tag/v0.9.8
 [0.9.7]: https://github.com/nienhausdavid/pbsgui/releases/tag/v0.9.7
