@@ -73,7 +73,7 @@ def test_cancelled_root_action_is_repeated_next_time(profile, paths, monkeypatch
     assert len(calls) == 3                                    # beide Male versucht, nicht als „schon gespeichert“ übersprungen
 
 
-def test_create_saves_token_and_new_key_with_one_root_call(profile, paths, monkeypatch):
+def test_create_saves_token_and_new_key_with_one_root_call(profile, paths, monkeypatch, fake_env):
     m, calls = _system_manager(paths, monkeypatch, profile)
     assert m.create(profile, "tok") is True
     assert len(calls) == 1 and calls[0]["secrets"]["token"] == "tok" and calls[0]["secrets"]["key"]
