@@ -1,3 +1,5 @@
+import os
+
 import pytest
 
 from pbsgui.cli.admin import apply
@@ -105,10 +107,11 @@ def test_root_helper_accepts_only_its_two_actions(monkeypatch):
     monkeypatch.setattr(root.os, "geteuid", lambda: 1000)
     assert root.main(["admin"]) == 1                                       # nicht als root gestartet
     monkeypatch.setattr(root.os, "geteuid", lambda: 0)
+    monkeypatch.setenv("PBSGUI_PROGRESS", "")       # der Helfer setzt sie: nach dem Test wieder wie vorher (sonst messen alle späteren Tests mit)
     ran = []
-    monkeypatch.setattr("pbsgui.cli.run.main", lambda argv: ran.append(argv) or 0)
+    monkeypatch.setattr("pbsgui.cli.run.main", lambda argv: ran.append((argv, os.environ["PBSGUI_PROGRESS"])) or 0)
     assert root.main(["run", "laptop"]) == 0 and root.main(["run", "laptop", "--mode", "data"]) == 0
-    assert ran == [["laptop", "--scope", "system"], ["laptop", "--scope", "system", "--mode", "data"]]
+    assert ran == [(["laptop", "--scope", "system"], "1"), (["laptop", "--scope", "system", "--mode", "data"], "1")]
     for bad in (["run", "laptop", "--scope", "user"], ["run", "--scope"], ["run"], ["shell"], ["admin", "x"], []):
         assert root.main(bad) == 2, bad
     assert len(ran) == 2
