@@ -13,6 +13,7 @@ Version 0.x: die Schnittstellen (Profilformat, Befehle) können sich noch änder
 - Vollbackups fragten immer wieder nach dem Administrator-Passwort: bei jedem Speichern des Profils (nach dem Anlegen oft viermal und öfter) und zweimal bei „Jetzt sichern“. Das Paket bringt jetzt einen eigenen Root-Helfer mit polkit-Regel mit, die das Passwort einige Minuten behält (`auth_admin_keep`, wie bei `update-alternatives`). Unverändertes Speichern braucht kein root mehr, und ein neues Profil wird mit seinem Schlüssel in einem Schritt gespeichert. Über SSH ohne lokale Sitzung fragt polkit weiterhin jedes Mal.
 - Der Dateibrowser (`pbsgui files`, die Dateidialoge von GUI und TUI, `pbsgui restore --path`) holte die Dateiliste jedes Mal neu vom Server. Er nutzt jetzt denselben Zwischenspeicher wie Suche und Vergleich.
 - Dateinamen ohne gültiges UTF-8 (alte Latin-1-Namen) wurden falsch angezeigt (`cafxE9.txt`) und ließen sich nicht einzeln wiederherstellen. Die Kommandozeile gibt sie jetzt Byte für Byte aus, und das Wiederherstellen einer solchen Datei funktioniert. GUI und TUI können das ungültige Byte selbst weiterhin nicht darstellen.
+- pbstui: Wer den Dialog für Datenbank-Dumps schloss, bevor die Suche nach Containern fertig war, konnte das Programm mit einem Fehler beenden (`NoMatches: #db-list`).
 
 ### Geändert
 - Tests: Eine Suche über Snapshots mit einer Million Einträgen muss unter 100 MiB bleiben, damit ein Speicherproblem wie in 0.9.7 vor einem Release auffällt. Die Tests schreiben keine Dateilisten mehr in den eigenen Zwischenspeicher des Entwicklers.

@@ -565,3 +565,15 @@ async def test_db_screen_passwordless_setup_button(mgr, dock):
         lst.highlighted = maria
         await pilot.pause()
         assert scr.query_one("#socket", Button).disabled is True                    # schon eingerichtet
+
+
+async def test_db_scan_result_after_closing_the_dialog_is_dropped(mgr, dock):
+    """Schließt man den Dialog, bevor die Container-Suche fertig ist, trifft ihr Ergebnis einen Dialog ohne Liste: verwerfen."""
+    async with PbsTui(mgr).run_test(size=(140, 60)) as pilot:
+        await pilot.pause()
+        await pilot.press("p")
+        assert await wait_for(pilot, lambda: pilot.app.screen.__class__.__name__ == "DbDumpScreen")
+        scr = pilot.app.screen
+        await scr.query_one("#db-list").remove()                                # wie mitten im Schließen
+        scr._show([], "", {})
+        await pilot.pause()

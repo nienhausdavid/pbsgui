@@ -8,6 +8,7 @@ from rich.markup import escape
 from rich.text import Text
 from textual.app import ComposeResult
 from textual.containers import Horizontal, Vertical, VerticalScroll
+from textual.css.query import NoMatches
 from textual.screen import ModalScreen, ScreenResultType
 from textual.widgets import Button, Checkbox, Input, Label, OptionList, RadioButton, RadioSet, Select, SelectionList, Static
 from textual.widgets.option_list import Option
@@ -645,7 +646,10 @@ class DbDumpScreen(Dialog[bool]):
             return
         self._states = states if states is not None else self._states
         self._dbs = {d.key: d for d in dbs}
-        lst = self.query_one("#db-list", OptionList)
+        try:
+            lst = self.query_one("#db-list", OptionList)
+        except NoMatches:            # Dialog wird gerade geschlossen: noch angehängt, die Liste aber schon entfernt
+            return
         lst.clear_options()
         lst.add_options([Option(self._label(d), id=d.key) for d in dbs])
         self.query_one("#db-status", Static).update(
