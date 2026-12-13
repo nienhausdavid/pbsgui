@@ -454,4 +454,5 @@ EN.update({
     'neue': 'new',
     'geänderte': 'changed',
     'gelöschte': 'deleted',
+    'Aufruf: pbsgui-root admin | run PROFIL [--mode data]': 'Usage: pbsgui-root admin | run PROFILE [--mode data]',
 })

@@ -210,8 +210,7 @@ def cmd_add(a, mgr: ProfileManager) -> int:
     if not weg_a:
         verify_token_profile(profile, secret)
         print(tr("Verbindung mit dem Client geprüft."))
-    mgr.save(profile, token=secret)
-    if profile.encrypt and mgr.enable_encryption(profile):
+    if mgr.create(profile, secret, encrypt=profile.encrypt):
         print(tr("\nVerschlüsselungs-Schlüssel erzeugt. Fingerprint: {0}", profile.key_fingerprint))
         print(tr("ACHTUNG: Ohne Kopie des Schlüssels sind die Backups bei Verlust UNWIEDERBRINGLICH unlesbar."))
         if a.export_key:

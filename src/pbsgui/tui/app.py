@@ -291,8 +291,7 @@ class PbsTui(App):
             if not p.sources:
                 p.sources = [str(Path.home())]
             try:
-                self.mgr.save(p, token=token)
-                created = self.mgr.enable_encryption(p)
+                created = self.mgr.create(p, token)
             except Exception as e:
                 self._notify(tr("Speichern fehlgeschlagen: {0}", e), severity="error")
                 return

@@ -29,12 +29,31 @@ from .modes import FULL
 from .recovery import RecoveryError, ensure_recoverable, render_kit
 from .runner import run_profile
 from .paths import Paths
-from .privilege import PrivilegeError, require_trusted_code
+from .privilege import PrivilegeError, package_root, require_trusted_code
 from .scheduler import SchedulerError, SystemdScheduler
 from .secrets import SecretStore, best_store
 from .store import ProfileStore
 from .versions import (CatalogCache, DiffResult, PreviewSession, RestoreTestResult, SearchResult, VersionsResult,
                        diff_snapshots, file_versions, profile_snapshots, restore_test, search_snapshots)
+
+
+ROOT_HELPER = "/usr/lib/pbsgui/pbsgui-root"     # Root-Helfer des Debian-Pakets mit eigener polkit-Aktion
+SYSTEM_SITE = Path("/usr/lib/python3/dist-packages")
+
+
+def root_command(*args: str) -> list[str]:
+    """pkexec-Aufruf für `admin` oder `run PROFIL …`.
+
+    Mit dem Debian-Paket läuft der eigene Helfer: Für ihn merkt sich polkit das Passwort einige Minuten (auth_admin_keep),
+    statt bei jedem Aufruf neu zu fragen. Läuft pbsgui aus einem anderen Ordner (Entwicklung, pip), gehört der Helfer zu
+    anderem Code; dann wie bisher Python mit diesem Code starten (eine Abfrage je Aufruf)."""
+    if os.path.isfile(ROOT_HELPER) and package_root() == SYSTEM_SITE:
+        return ["pkexec", ROOT_HELPER, *args]
+    root = str(package_root())
+    if args[0] == "admin":
+        return ["pkexec", "env", f"PYTHONPATH={root}", sys.executable, "-m", "pbsgui.cli.admin"]
+    return ["pkexec", "env", f"PYTHONPATH={root}", "PBSGUI_PROGRESS=1", sys.executable, "-m", "pbsgui.cli.run", args[1],
+            "--scope", "system", *args[2:]]
 
 
 def can_use_admin() -> bool:
@@ -153,6 +172,17 @@ class ProfileManager:
 
     def has_key(self, profile: Profile) -> bool:
         return bool(profile.keyfile or self.secrets.exists(profile.slug, "key"))
+
+    def create(self, profile: Profile, token: str | None, encrypt: bool = True) -> bool:
+        """Neues Profil mit Token und, bei Verschlüsselung, neuem Schlüssel in EINEM Speichern: bei einem System-Profil eine
+        Passwortabfrage statt zwei. True = Schlüssel neu erzeugt."""
+        key = None
+        if encrypt:
+            profile.encrypt = True
+            if not self.has_key(profile):
+                key, profile.key_fingerprint = generate_key()
+        self.save(profile, token=token, key=key)
+        return key is not None
 
     def enable_encryption(self, profile: Profile) -> bool:
         """Erzeugt automatisch einen Key, falls noch keiner existiert. True = neu erzeugt.
@@ -311,7 +341,8 @@ class ProfileManager:
             self.secrets.put(profile.slug, "key", key)
         if dbdump:
             self.secrets.put(profile.slug, "dbdump", dbdump)
-        if profile.scope == "system":
+        if profile.scope == "system" and not (schedule == "keep" and not (token or keypass or key or dbdump)
+                                              and self._system_copy_matches(profile)):
             self._admin({"profile": profile.to_dict(), "schedule": schedule,
                          "secrets": {"token": token or self.secrets.get(profile.slug, "token"),
                                      "keypass": keypass or self.secrets.get(profile.slug, "keypass"),
@@ -320,6 +351,15 @@ class ProfileManager:
         elif schedule != "keep":
             sched = SystemdScheduler(self.paths, self.secrets)
             sched.install(profile) if schedule == "install" else sched.remove(profile)
+
+    @staticmethod
+    def _system_copy_matches(profile: Profile) -> bool:
+        """Steht das Profil schon genau so in der System-Kopie? Dann braucht das Speichern kein root (keine Passwortabfrage).
+        Die System-Profile sind für alle lesbar, ihre Geheimnisse nicht."""
+        try:
+            return ProfileStore(Paths.for_scope("system").profiles).load(profile.name).to_dict() == profile.to_dict()
+        except (OSError, ValueError, KeyError, TypeError):
+            return False
 
     def apply_detection(self, profile: Profile) -> None:
         """Speichert geänderte Einstellungen zur Änderungserkennung und gleicht den wöchentlichen data-Timer an."""
@@ -405,9 +445,7 @@ class ProfileManager:
         except PrivilegeError as e:
             on_line(tr("Fehler: {0}", e))
             return 4
-        root = str(Path(__file__).resolve().parents[2])  # .../src
-        cmd = ["pkexec", "env", f"PYTHONPATH={root}", "PBSGUI_PROGRESS=1", sys.executable, "-m", "pbsgui.cli.run", profile.slug,
-               "--scope", "system", *(["--mode", mode] if mode else [])]
+        cmd = root_command("run", profile.slug, *(["--mode", mode] if mode else []))
         on_line(tr("Vollbackup braucht Administrator-Rechte: Passwortabfrage …"))
         proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
                                 text=True, bufsize=1)
@@ -437,8 +475,6 @@ class ProfileManager:
             require_trusted_code()
         except PrivilegeError as e:
             raise SchedulerError(str(e)) from None
-        root = str(Path(__file__).resolve().parents[2])  # .../src
-        r = subprocess.run(["pkexec", "env", f"PYTHONPATH={root}", sys.executable, "-m", "pbsgui.cli.admin"],
-                           input=json.dumps(request), capture_output=True, text=True)
+        r = subprocess.run(root_command("admin"), input=json.dumps(request), capture_output=True, text=True)
         if r.returncode != 0:
             raise SchedulerError(r.stderr.strip() or tr("Administrator-Aktion abgebrochen oder fehlgeschlagen"))

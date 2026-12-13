@@ -10,6 +10,7 @@ Version 0.x: the interfaces (profile format, commands) may still change.
 ## [Unreleased]
 
 ### Fixed
+- Full system backups asked for the administrator password again and again: for each save of the profile (after creating it often four times or more) and twice for "Back up now". The package now has its own root helper with a polkit rule that keeps the password for a few minutes (`auth_admin_keep`, as `update-alternatives` does), saving an unchanged profile no longer needs root, and a new profile is stored together with its key in one step. Over SSH without a local session polkit still asks every time.
 - The file browser (`pbsgui files`, the file dialogs of GUI and TUI, `pbsgui restore --path`) fetched the file list from the server every time. It now uses the same cache as search and comparison.
 - File names that are not valid UTF-8 (old Latin-1 names) were shown wrongly (`cafxE9.txt`) and could not be restored on their own. The command line prints them byte for byte now, and restoring such a file works. GUI and TUI still cannot display the invalid byte itself.
 

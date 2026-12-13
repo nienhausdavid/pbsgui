@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN" "https://specifications.freedesktop.org/PolicyKit/1.0/policyconfig.dtd">
+<policyconfig>
+  <vendor>pbsgui</vendor>
+  <vendor_url>https://github.com/nienhausdavid/pbsgui</vendor_url>
+  <icon_name>pbsgui</icon_name>
+  <action id="io.github.nienhausdavid.pbsgui.root">
+    <description>Save a system backup profile or run a full backup</description>
+    <description xml:lang="de">System-Backupprofil speichern oder Vollbackup ausführen</description>
+    <message>Authentication is required to change system backups or to back up the whole system</message>
+    <message xml:lang="de">Zum Ändern der System-Backups oder zum Sichern des ganzen Systems ist eine Authentifizierung nötig</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/pbsgui/pbsgui-root</annotate>
+  </action>
+</policyconfig>

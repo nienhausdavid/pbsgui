@@ -66,6 +66,12 @@ printf '__version__ = "%s"\n' "$version" > "$d/$site/pbsgui/_version.py"   # ohn
 mk "$d" pbsgui pbsgui.cli.main main
 mk "$d" pbstui pbsgui.tui.app run
 mk "$d" pbsgui-run pbsgui.cli.run main
+# Root-Helfer mit eigener polkit-Aktion: das Passwort gilt einige Minuten für alle pbsgui-Aktionen (statt je Aufruf).
+# -I: keine PYTHON*-Variablen und kein Benutzer-site-packages, als root läuft nur der Code aus /usr.
+install -d "$d/usr/lib/pbsgui" "$d/usr/share/polkit-1/actions"
+printf '#!/usr/bin/python3 -I\nimport sys\nfrom pbsgui.cli.root import main\nsys.exit(main() or 0)\n' > "$d/usr/lib/pbsgui/pbsgui-root"
+chmod 755 "$d/usr/lib/pbsgui/pbsgui-root"
+install -m 644 "$root/packaging/io.github.nienhausdavid.pbsgui.policy" "$d/usr/share/polkit-1/actions/"
 d=$stage/${pkg}_${version}_all
 install -d "$d/DEBIAN"
 cat > "$d/DEBIAN/control" <<CTRL

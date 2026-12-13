@@ -815,8 +815,7 @@ class MainWindow(QMainWindow):
         if dlg.exec() and dlg.profile:
             p = dlg.profile
             try:
-                self.mgr.save(p, token=dlg.token)  # Vollbackup: System-Kopie per pkexec (Passwortabfrage)
-                created = self.mgr.enable_encryption(p)  # Verschlüsselung ist Standard: Key automatisch erzeugen
+                created = self.mgr.create(p, dlg.token)  # Verschlüsselung ist Standard; Vollbackup: eine Passwortabfrage
             except Exception as e:
                 QMessageBox.warning(self, tr("Speichern fehlgeschlagen"), str(e))
                 self.reload(select=p.name)         # das Profil kann schon angelegt sein (nur der Schlüssel fehlt noch)
